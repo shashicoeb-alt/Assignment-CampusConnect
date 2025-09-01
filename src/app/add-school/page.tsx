@@ -1,9 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useActionState } from 'react';
-import { addSchool } from '@/app/actions';
 import type { SchoolFormState } from '@/lib/schemas';
 import { AddSchoolForm } from '@/components/add-school-form';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,23 +10,36 @@ import { useToast } from '@/hooks/use-toast';
 export default function AddSchoolPage() {
   const router = useRouter();
   const { toast } = useToast();
-  
-  const initialState: SchoolFormState = { message: '', errors: {}, success: false };
+  const [state, setState] = useState<SchoolFormState>({ success: false, message: '' });
 
-  const [state, formAction] = useActionState(addSchool, initialState);
+  const handleFormSubmit = async (formData: FormData) => {
+    const res = await fetch('/api/add-school', {
+      method: 'POST',
+      body: formData,
+    });
+
+    const data: SchoolFormState = await res.json();
+
+    if (!res.ok) {
+      setState({ success: false, message: data.message, errors: data.errors });
+    } else {
+       setState({ success: true, message: data.message });
+    }
+  };
+
 
   useEffect(() => {
     if (state.success) {
       toast({
-        title: "Success!",
+        title: 'Success!',
         description: state.message,
-        className: 'bg-green-100 border-green-300 text-green-800'
+        className: 'bg-green-100 border-green-300 text-green-800',
       });
       router.push('/schools');
-    } else if (state.message && (state.errors || !state.success)) {
-       toast({
-        variant: "destructive",
-        title: "Uh oh! Something went wrong.",
+    } else if (state.message) {
+      toast({
+        variant: 'destructive',
+        title: 'Uh oh! Something went wrong.',
         description: state.message,
       });
     }
@@ -45,7 +56,7 @@ export default function AddSchoolPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-8">
-            <AddSchoolForm formAction={formAction} state={state} />
+            <AddSchoolForm onFormSubmit={handleFormSubmit} serverState={state} />
           </CardContent>
         </Card>
       </div>

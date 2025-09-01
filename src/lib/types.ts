@@ -10,5 +10,5 @@ export interface School {
   contact: string;
   images: string[];
   email_id: string;
-  created_at: Date;
+  created_at: string;
 }

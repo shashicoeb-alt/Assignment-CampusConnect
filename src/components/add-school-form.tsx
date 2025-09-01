@@ -2,7 +2,6 @@
 
 import { useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
-import { useFormStatus } from 'react-dom';
 import type { SchoolFormState } from '@/lib/schemas';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,90 +9,82 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2, UploadCloud, X } from 'lucide-react';
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" disabled={pending} className="w-full font-bold text-lg py-6 tracking-wider shadow-lg hover:shadow-xl transition-shadow">
-      {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
-      {pending ? 'Submitting...' : 'Add School'}
-    </Button>
-  );
-}
-
 interface AddSchoolFormProps {
-  formAction: (payload: FormData) => void;
-  state: SchoolFormState;
+  onFormSubmit: (formData: FormData) => Promise<void>;
+  serverState: SchoolFormState;
 }
 
-export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
+export function AddSchoolForm({ onFormSubmit, serverState }: AddSchoolFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const [files, setFiles] = useState<File[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (state.success) {
+    if (serverState.success) {
       formRef.current?.reset();
       setImagePreviews([]);
-      setFiles([]);
     }
-  }, [state.success]);
+    if (serverState) {
+      setIsSubmitting(false);
+    }
+  }, [serverState]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = e.target.files;
-    if (selectedFiles) {
-      const newFiles = Array.from(selectedFiles);
-      const allFiles = [...files, ...newFiles];
-      setFiles(allFiles);
-
-      const newPreviews = newFiles.map(file => URL.createObjectURL(file));
-      setImagePreviews(prev => [...prev, ...newPreviews]);
+    const files = e.target.files;
+    if (files) {
+      const newPreviews = Array.from(files).map(file => URL.createObjectURL(file));
+      setImagePreviews(prev => [...prev, ...newPreviews].slice(0, 4));
     }
   };
   
-  const removeImage = (index: number) => {
-    const updatedPreviews = [...imagePreviews];
-    const updatedFiles = [...files];
-    
-    updatedPreviews.splice(index, 1);
-    updatedFiles.splice(index, 1);
-    
-    setImagePreviews(updatedPreviews);
-    setFiles(updatedFiles);
-  };
-  
-  const handleFormAction = (formData: FormData) => {
-    files.forEach(file => {
-      formData.append('images', file);
-    });
-    formAction(formData);
+  const removeImage = (index: number, e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    const dt = new DataTransfer();
+    const input = formRef.current?.elements.namedItem('images') as HTMLInputElement;
+    const { files } = input;
+
+    for (let i = 0; i < files!.length; i++) {
+        const file = files![i]
+        if (index !== i)
+        dt.items.add(file) // here you exclude the file. thus removing it.
+    }
+
+    input.files = dt.files // Assign the updates list
+    handleImageChange({ target: input } as React.ChangeEvent<HTMLInputElement>);
   };
 
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+    await onFormSubmit(formData);
+  };
+  
+
   return (
-    <form ref={formRef} action={handleFormAction} className="space-y-8">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-8">
       <div className="space-y-2">
         <Label htmlFor="name" className="text-md">School Name</Label>
         <Input id="name" name="name" placeholder="e.g., Springfield Elementary" className="py-6 text-md" />
-        {state.errors?.name && <p className="text-sm text-destructive font-medium pt-1">{state.errors.name[0]}</p>}
+        {serverState.errors?.name && <p className="text-sm text-destructive font-medium pt-1">{serverState.errors.name[0]}</p>}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="address" className="text-md">Address</Label>
         <Input id="address" name="address" placeholder="e.g., 123 Main Street" className="py-6 text-md" />
-        {state.errors?.address && <p className="text-sm text-destructive font-medium pt-1">{state.errors.address[0]}</p>}
+        {serverState.errors?.address && <p className="text-sm text-destructive font-medium pt-1">{serverState.errors.address[0]}</p>}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="space-y-2">
           <Label htmlFor="city" className="text-md">City</Label>
           <Input id="city" name="city" placeholder="e.g., Springfield" className="py-6 text-md" />
-          {state.errors?.city && <p className="text-sm text-destructive font-medium pt-1">{state.errors.city[0]}</p>}
+          {serverState.errors?.city && <p className="text-sm text-destructive font-medium pt-1">{serverState.errors.city[0]}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="state" className="text-md">State</Label>
           <Input id="state" name="state" placeholder="e.g., Illinois" className="py-6 text-md" />
-          {state.errors?.state && <p className="text-sm text-destructive font-medium pt-1">{state.errors.state[0]}</p>}
+          {serverState.errors?.state && <p className="text-sm text-destructive font-medium pt-1">{serverState.errors.state[0]}</p>}
         </div>
       </div>
 
@@ -101,12 +92,12 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
         <div className="space-y-2">
           <Label htmlFor="contact" className="text-md">Contact Number</Label>
           <Input id="contact" name="contact" placeholder="e.g., 5551234567" className="py-6 text-md" />
-          {state.errors?.contact && <p className="text-sm text-destructive font-medium pt-1">{state.errors.contact[0]}</p>}
+          {serverState.errors?.contact && <p className="text-sm text-destructive font-medium pt-1">{serverState.errors.contact[0]}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="email_id" className="text-md">Email Address</Label>
           <Input id="email_id" type="email" name="email_id" placeholder="e.g., principal@springfield.edu" className="py-6 text-md" />
-          {state.errors?.email_id && <p className="text-sm text-destructive font-medium pt-1">{state.errors.email_id[0]}</p>}
+          {serverState.errors?.email_id && <p className="text-sm text-destructive font-medium pt-1">{serverState.errors.email_id[0]}</p>}
         </div>
       </div>
       
@@ -114,11 +105,11 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
         <Label htmlFor="images" className="text-md">School Images (2-4 images)</Label>
         <Input 
           id="images"
+          name="images"
           type="file" 
           accept="image/*"
           multiple
-          className="hidden"
-          ref={fileInputRef}
+          className="file:sr-only"
           onChange={handleImageChange}
         />
         <Label 
@@ -142,7 +133,7 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
                   size="icon"
                   variant="destructive" 
                   className="absolute top-1 right-1 h-6 w-6 rounded-full"
-                  onClick={() => removeImage(index)}
+                  onClick={(e) => removeImage(index, e)}
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -150,19 +141,22 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
             ))}
           </div>
         )}
-        {state.errors?.images && <p className="text-sm text-destructive font-medium pt-1">{state.errors.images[0]}</p>}
+        {serverState.errors?.images && <p className="text-sm text-destructive font-medium pt-1">{Array.isArray(serverState.errors.images) ? serverState.errors.images[0] : serverState.errors.images}</p>}
       </div>
       
-      {state.message && !state.errors && !state.success &&(
+      {serverState.message && !serverState.errors && !serverState.success &&(
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Submission Error</AlertTitle>
-          <AlertDescription>{state.message}</AlertDescription>
+          <AlertDescription>{serverState.message}</AlertDescription>
         </Alert>
       )}
       
       <div className="pt-4">
-        <SubmitButton />
+         <Button type="submit" disabled={isSubmitting} className="w-full font-bold text-lg py-6 tracking-wider shadow-lg hover:shadow-xl transition-shadow">
+            {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
+            {isSubmitting ? 'Submitting...' : 'Add School'}
+        </Button>
       </div>
     </form>
   );

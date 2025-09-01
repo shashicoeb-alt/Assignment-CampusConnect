@@ -2,8 +2,13 @@ import { z } from 'zod';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-const MIN_FILES = 2;
-const MAX_FILES = 4;
+
+const fileSchema = z.instanceof(File)
+  .refine((file) => file.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+  .refine(
+    (file) => ACCEPTED_IMAGE_TYPES.includes(file.type),
+    'Only .jpg, .jpeg, .png and .webp formats are supported.'
+  );
 
 export const schoolSchema = z.object({
   name: z.string().min(2, 'School name must be at least 2 characters long.'),
@@ -16,17 +21,9 @@ export const schoolSchema = z.object({
     .regex(/^\d+$/, 'Contact must be a number.'),
   email_id: z.string().email('Invalid email address.'),
   images: z
-    .any()
-    .refine((files) => files?.length >= MIN_FILES, `At least ${MIN_FILES} images are required.`)
-    .refine((files) => files?.length <= MAX_FILES, `A maximum of ${MAX_FILES} images are allowed.`)
-    .refine(
-      (files) => Array.from(files).every((file: any) => file?.size <= MAX_FILE_SIZE),
-      `Each file size should be less than 5MB.`
-    )
-    .refine(
-      (files) => Array.from(files).every((file: any) => ACCEPTED_IMAGE_TYPES.includes(file?.type)),
-      'Only .jpg, .jpeg, .png and .webp formats are supported.'
-    ),
+    .array(fileSchema)
+    .min(2, 'At least 2 images are required.')
+    .max(4, 'A maximum of 4 images are allowed.'),
 });
 
 export type SchoolFormState = {
@@ -39,6 +36,6 @@ export type SchoolFormState = {
     state?: string[];
     contact?: string[];
     email_id?: string[];
-    images?: string[];
+    images?: string[] | string;
   };
 };
