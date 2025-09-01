@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { School, PlusCircle, Eye } from 'lucide-react';
+import { PlusCircle, Eye } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-[calc(100vh-4rem)]">
       <main className="flex-1">
-        <section className="w-full py-20 md:py-32 lg:py-40 relative bg-primary/10">
+        <section className="w-full py-20 md:py-32 lg:py-40 relative bg-primary/5">
           <div className="container px-4 md:px-6 text-center">
             <div className="flex flex-col items-center space-y-6">
               <div className="space-y-4">
@@ -18,13 +18,13 @@ export default function Home() {
                   The modern solution for managing and showcasing school information. Easily add new schools and browse an elegant, searchable directory.
                 </p>
               </div>
-              <div className="space-x-4 pt-4">
-                <Button asChild size="lg" className="font-bold shadow-lg hover:shadow-xl transition-shadow">
+              <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">
+                <Button asChild size="lg" className="font-bold shadow-lg hover:shadow-xl transition-shadow w-full sm:w-auto">
                   <Link href="/add-school">
                     <PlusCircle className="mr-2 h-5 w-5" /> Add New School
                   </Link>
                 </Button>
-                <Button asChild variant="secondary" size="lg" className="font-bold shadow-lg hover:shadow-xl transition-shadow">
+                <Button asChild variant="secondary" size="lg" className="font-bold shadow-lg hover:shadow-xl transition-shadow w-full sm:w-auto">
                   <Link href="/schools">
                     <Eye className="mr-2 h-5 w-5" /> View Schools
                   </Link>
