@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  serverComponentsExternalPackages: ['mysql2'],
 };
 
 export default nextConfig;
