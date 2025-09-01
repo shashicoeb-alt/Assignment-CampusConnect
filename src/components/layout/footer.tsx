@@ -24,8 +24,8 @@ export default function Footer() {
         <div className="flex flex-col sm:flex-row justify-between items-center py-3 border-b border-primary-foreground/20">
           <div className="flex items-center space-x-2 text-sm">
             <Mail className="h-5 w-5" />
-            <a href="mailto:mail@uniformapp.in" className="hover:underline">
-              mail@uniformapp.in
+            <a href="mailto:contact@campusconnect.com" className="hover:underline">
+              contact@campusconnect.com
             </a>
           </div>
           <div className="flex items-center space-x-2 mt-3 sm:mt-0">
@@ -45,8 +45,8 @@ export default function Footer() {
           <div className="flex items-center mb-4 md:mb-0">
             <University className="h-10 w-10 mr-3 text-primary-foreground/80" />
             <div className="text-left">
-              <div className="text-2xl font-bold font-headline text-white">UniForm</div>
-              <div className="text-xs text-primary-foreground/70 -mt-1">powered by EdUnify</div>
+              <div className="text-2xl font-bold font-headline text-white">CampusConnect</div>
+              <div className="text-xs text-primary-foreground/70 -mt-1">powered by GenAI</div>
             </div>
           </div>
           
