@@ -8,61 +8,60 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2, UploadCloud, X } from 'lucide-react';
+import { useFormStatus } from 'react-dom';
 
 interface AddSchoolFormProps {
-  onFormSubmit: (formData: FormData) => Promise<void>;
+  formAction: (payload: FormData) => void;
   serverState: SchoolFormState;
 }
 
-export function AddSchoolForm({ onFormSubmit, serverState }: AddSchoolFormProps) {
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+     <Button type="submit" disabled={pending} className="w-full font-bold text-lg py-6 tracking-wider shadow-lg hover:shadow-xl transition-shadow">
+      {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
+      {pending ? 'Submitting...' : 'Add School'}
+    </Button>
+  );
+}
+
+export function AddSchoolForm({ formAction, serverState }: AddSchoolFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
+  
   useEffect(() => {
     if (serverState.success) {
       formRef.current?.reset();
       setImagePreviews([]);
     }
-    if (serverState) {
-      setIsSubmitting(false);
-    }
-  }, [serverState]);
-
+  }, [serverState.success]);
+  
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files) {
       const newPreviews = Array.from(files).map(file => URL.createObjectURL(file));
-      setImagePreviews(prev => [...prev, ...newPreviews].slice(0, 4));
+      setImagePreviews(newPreviews); // Replace instead of append
+    } else {
+      setImagePreviews([]);
     }
   };
-  
-  const removeImage = (index: number, e: React.MouseEvent<HTMLButtonElement>) => {
+
+  const removeImage = (indexToRemove: number, e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    const dt = new DataTransfer();
     const input = formRef.current?.elements.namedItem('images') as HTMLInputElement;
-    const { files } = input;
+    if (!input.files) return;
 
-    for (let i = 0; i < files!.length; i++) {
-        const file = files![i]
-        if (index !== i)
-        dt.items.add(file) // here you exclude the file. thus removing it.
-    }
+    const newFiles = Array.from(input.files).filter((_, index) => index !== indexToRemove);
+    const dataTransfer = new DataTransfer();
+    newFiles.forEach(file => dataTransfer.items.add(file));
+    input.files = dataTransfer.files;
 
-    input.files = dt.files // Assign the updates list
+    // Trigger change event to update previews
     handleImageChange({ target: input } as React.ChangeEvent<HTMLInputElement>);
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
-    await onFormSubmit(formData);
-  };
-  
-
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="space-y-8">
+    <form ref={formRef} action={formAction} className="space-y-8">
       <div className="space-y-2">
         <Label htmlFor="name" className="text-md">School Name</Label>
         <Input id="name" name="name" placeholder="e.g., Springfield Elementary" className="py-6 text-md" />
@@ -109,7 +108,7 @@ export function AddSchoolForm({ onFormSubmit, serverState }: AddSchoolFormProps)
           type="file" 
           accept="image/*"
           multiple
-          className="file:sr-only"
+          className="sr-only" // Hide the default input
           onChange={handleImageChange}
         />
         <Label 
@@ -126,7 +125,7 @@ export function AddSchoolForm({ onFormSubmit, serverState }: AddSchoolFormProps)
         {imagePreviews.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
             {imagePreviews.map((src, index) => (
-              <div key={index} className="relative aspect-square rounded-lg overflow-hidden border-2">
+              <div key={src} className="relative aspect-square rounded-lg overflow-hidden border-2">
                 <Image src={src} alt={`Preview ${index + 1}`} fill className="object-cover" />
                 <Button 
                   type="button" 
@@ -153,10 +152,7 @@ export function AddSchoolForm({ onFormSubmit, serverState }: AddSchoolFormProps)
       )}
       
       <div className="pt-4">
-         <Button type="submit" disabled={isSubmitting} className="w-full font-bold text-lg py-6 tracking-wider shadow-lg hover:shadow-xl transition-shadow">
-            {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
-            {isSubmitting ? 'Submitting...' : 'Add School'}
-        </Button>
+         <SubmitButton />
       </div>
     </form>
   );

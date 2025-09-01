@@ -1,33 +1,20 @@
-
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useFormState } from 'react-dom';
 import { useRouter } from 'next/navigation';
+import { addSchool } from '@/app/actions';
 import type { SchoolFormState } from '@/lib/schemas';
 import { AddSchoolForm } from '@/components/add-school-form';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 
+const initialState: SchoolFormState = { success: false, message: '' };
+
 export default function AddSchoolPage() {
+  const [state, formAction] = useFormState(addSchool, initialState);
   const router = useRouter();
   const { toast } = useToast();
-  const [state, setState] = useState<SchoolFormState>({ success: false, message: '' });
-
-  const handleFormSubmit = async (formData: FormData) => {
-    const res = await fetch('/api/add-school', {
-      method: 'POST',
-      body: formData,
-    });
-
-    const data: SchoolFormState = await res.json();
-
-    if (!res.ok) {
-      setState({ success: false, message: data.message, errors: data.errors });
-    } else {
-       setState({ success: true, message: data.message });
-    }
-  };
-
 
   useEffect(() => {
     if (state.success) {
@@ -37,7 +24,7 @@ export default function AddSchoolPage() {
         className: 'bg-green-100 border-green-300 text-green-800',
       });
       router.push('/schools');
-    } else if (state.message && !state.errors) { // Only show generic error toast if no specific field errors
+    } else if (state.message && !state.errors) {
       toast({
         variant: 'destructive',
         title: 'Uh oh! Something went wrong.',
@@ -57,7 +44,7 @@ export default function AddSchoolPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-8">
-            <AddSchoolForm onFormSubmit={handleFormSubmit} serverState={state} />
+            <AddSchoolForm formAction={formAction} serverState={state} />
           </CardContent>
         </Card>
       </div>
