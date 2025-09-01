@@ -1,6 +1,8 @@
 'use client';
 
-import { useFormState, useForm } from 'react-dom';
+import { useActionState, useEffect, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { useFormStatus } from 'react-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { schoolSchema, type SchoolFormState } from '@/lib/schemas';
 import { addSchool } from '@/app/actions';
@@ -9,11 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
 function SubmitButton() {
-  const { pending } = useForm();
+  const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending} className="w-full font-bold">
       {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -24,7 +25,7 @@ function SubmitButton() {
 
 export function AddSchoolForm() {
   const initialState: SchoolFormState = { message: '', errors: {} };
-  const [state, formAction] = useFormState(addSchool, initialState);
+  const [state, formAction] = useActionState(addSchool, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
 
