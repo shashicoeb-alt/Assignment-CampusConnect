@@ -7,29 +7,36 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-[calc(100vh-4rem)]">
       <main className="flex-1">
-        <section className="w-full py-20 md:py-32 lg:py-40 relative bg-primary/5">
-          <div className="container px-4 md:px-6 text-center">
-            <div className="flex flex-col items-center space-y-6">
-              <div className="space-y-4">
-                <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl font-headline text-primary drop-shadow-md">
-                  Welcome to CampusConnect
-                </h1>
-                <p className="mx-auto max-w-[700px] text-foreground/80 md:text-xl">
-                  The modern solution for managing and showcasing school information. Easily add new schools and browse an elegant, searchable directory.
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">
-                <Button asChild size="lg" className="font-bold shadow-lg hover:shadow-xl transition-shadow w-full sm:w-auto">
-                  <Link href="/add-school">
-                    <PlusCircle className="mr-2 h-5 w-5" /> Add New School
-                  </Link>
-                </Button>
-                <Button asChild variant="secondary" size="lg" className="font-bold shadow-lg hover:shadow-xl transition-shadow w-full sm:w-auto">
-                  <Link href="/schools">
-                    <Eye className="mr-2 h-5 w-5" /> View Schools
-                  </Link>
-                </Button>
-              </div>
+        <section className="w-full h-[60vh] md:h-[80vh] relative">
+           <Image
+            src="https://picsum.photos/1920/1080"
+            alt="University Campus"
+            data-ai-hint="university campus"
+            fill
+            className="object-cover"
+            priority
+          />
+          <div className="absolute inset-0 bg-black/60" />
+          <div className="container relative z-10 flex flex-col items-center justify-center h-full px-4 text-center text-white">
+            <div className="space-y-4">
+              <h1 className="text-4xl font-bold tracking-tighter text-white sm:text-5xl md:text-6xl lg:text-7xl font-headline drop-shadow-lg">
+                Welcome to CampusConnect
+              </h1>
+              <p className="mx-auto max-w-[700px] text-white/90 md:text-xl">
+                The modern solution for managing and showcasing school information. Easily add new schools and browse an elegant, searchable directory.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row items-center gap-4 pt-6">
+              <Button asChild size="lg" className="font-bold text-white bg-primary shadow-lg hover:bg-primary/90 hover:shadow-xl transition-shadow w-full sm:w-auto">
+                <Link href="/add-school">
+                  <PlusCircle className="mr-2 h-5 w-5" /> Add New School
+                </Link>
+              </Button>
+              <Button asChild variant="secondary" size="lg" className="font-bold shadow-lg hover:shadow-xl transition-shadow w-full sm:w-auto">
+                <Link href="/schools">
+                  <Eye className="mr-2 h-5 w-5" /> View Schools
+                </Link>
+              </Button>
             </div>
           </div>
         </section>
