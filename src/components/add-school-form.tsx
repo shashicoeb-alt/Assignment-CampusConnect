@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, Loader2, UploadCloud } from 'lucide-react';
+import { AlertCircle, Loader2, UploadCloud, X } from 'lucide-react';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -29,29 +29,53 @@ interface AddSchoolFormProps {
 
 export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
+    handleSubmit,
     formState: { errors },
+    setValue,
+    trigger,
   } = useForm({
     resolver: zodResolver(schoolSchema),
+    mode: 'onChange',
   });
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    } else {
-      setImagePreview(null);
+    const files = e.target.files;
+    if (files) {
+      const newFiles = Array.from(files);
+      const currentPreviews = [...imagePreviews];
+      const currentFiles = Array.from(fileInputRef.current?.files || []);
+      
+      const allFiles = [...currentFiles, ...newFiles];
+
+      setValue('images', allFiles);
+      trigger('images');
+
+      const newPreviews = newFiles.map(file => URL.createObjectURL(file));
+      setImagePreviews(prev => [...prev, ...newPreviews]);
     }
   };
   
-  const { ref: imageRef, ...imageRest } = register('image');
+  const removeImage = (index: number) => {
+    const updatedPreviews = [...imagePreviews];
+    updatedPreviews.splice(index, 1);
+    setImagePreviews(updatedPreviews);
+
+    const currentFiles = Array.from(fileInputRef.current?.files || []);
+    currentFiles.splice(index, 1);
+    
+    const dataTransfer = new DataTransfer();
+    currentFiles.forEach(file => dataTransfer.items.add(file));
+    if (fileInputRef.current) {
+        fileInputRef.current.files = dataTransfer.files;
+        setValue('images', Array.from(dataTransfer.files));
+        trigger('images');
+    }
+  };
 
   const allErrors = { ...errors, ...state.errors };
 
@@ -96,36 +120,47 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
       </div>
       
       <div className="space-y-4">
-        <Label htmlFor="image" className="text-md">School Image</Label>
-        <div className="flex items-center gap-6">
-          <div className="w-full">
-            <Input 
-              id="image" 
-              type="file" 
-              accept="image/*"
-              className="hidden"
-              {...imageRest}
-              ref={imageRef}
-              onChange={handleImageChange}
-            />
-            <Label 
-              htmlFor="image"
-              className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80 transition-colors"
-            >
-              <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                <UploadCloud className="w-10 h-10 mb-3 text-muted-foreground" />
-                <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
-                <p className="text-xs text-muted-foreground">PNG, JPG, JPEG or WEBP (MAX. 5MB)</p>
-              </div>
-            </Label>
+        <Label htmlFor="images" className="text-md">School Images (2-4 images)</Label>
+        <Input 
+          id="images"
+          type="file" 
+          accept="image/*"
+          multiple
+          className="hidden"
+          {...register('images')}
+          ref={fileInputRef}
+          onChange={handleImageChange}
+        />
+        <Label 
+          htmlFor="images"
+          className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80 transition-colors"
+        >
+          <div className="flex flex-col items-center justify-center pt-5 pb-6">
+            <UploadCloud className="w-8 h-8 mb-3 text-muted-foreground" />
+            <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
+            <p className="text-xs text-muted-foreground">PNG, JPG, JPEG or WEBP (MAX. 5MB each)</p>
           </div>
-          {imagePreview && (
-            <div className="w-48 h-40 relative rounded-lg overflow-hidden border-2 flex-shrink-0">
-              <Image src={imagePreview} alt="Image Preview" fill className="object-cover" />
-            </div>
-          )}
-        </div>
-        {allErrors.image && <p className="text-sm text-destructive font-medium pt-1">{allErrors.image[0]}</p>}
+        </Label>
+        
+        {imagePreviews.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
+            {imagePreviews.map((src, index) => (
+              <div key={index} className="relative aspect-square rounded-lg overflow-hidden border-2">
+                <Image src={src} alt={`Preview ${index + 1}`} fill className="object-cover" />
+                <Button 
+                  type="button" 
+                  size="icon"
+                  variant="destructive" 
+                  className="absolute top-1 right-1 h-6 w-6 rounded-full"
+                  onClick={() => removeImage(index)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+        {allErrors.images && <p className="text-sm text-destructive font-medium pt-1">{allErrors.images[0]}</p>}
       </div>
       
       {state.message && !state.errors && !state.success &&(

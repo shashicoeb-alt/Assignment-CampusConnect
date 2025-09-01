@@ -8,7 +8,7 @@ export interface School {
   city: string;
   state: string;
   contact: string;
-  image: string | null;
+  images: string[];
   email_id: string;
   created_at: Date;
 }

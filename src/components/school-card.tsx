@@ -9,13 +9,15 @@ interface SchoolCardProps {
 }
 
 export default function SchoolCard({ school }: SchoolCardProps) {
+  const displayImage = school.images && school.images.length > 0 ? school.images[0] : 'https://picsum.photos/400/300';
+  
   return (
     <Link href={`/schools/${school.id}`} className="group block">
       <Card className="h-full overflow-hidden transition-all duration-300 ease-in-out group-hover:shadow-2xl group-hover:-translate-y-2 border-2 rounded-lg">
         <CardHeader className="p-0">
           <div className="aspect-video relative overflow-hidden">
             <Image
-              src={school.image || 'https://picsum.photos/400/300'}
+              src={displayImage}
               alt={school.name}
               data-ai-hint="school building"
               fill

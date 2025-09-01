@@ -19,6 +19,8 @@ export async function addSchool(
   prevState: SchoolFormState,
   formData: FormData
 ): Promise<SchoolFormState> {
+  const imageFiles = formData.getAll('images') as File[];
+  
   const validatedFields = schoolSchema.safeParse({
     name: formData.get('name'),
     address: formData.get('address'),
@@ -26,7 +28,7 @@ export async function addSchool(
     state: formData.get('state'),
     contact: formData.get('contact'),
     email_id: formData.get('email_id'),
-    image: formData.get('image'),
+    images: imageFiles,
   });
 
   if (!validatedFields.success) {
@@ -37,28 +39,29 @@ export async function addSchool(
     };
   }
 
-  const { image, ...schoolData } = validatedFields.data;
-  let imagePath: string | null = null;
+  const { images, ...schoolData } = validatedFields.data;
+  const imagePaths: string[] = [];
 
   try {
-    const imageFile = image as File;
     const uploadDir = path.join(process.cwd(), 'public', 'schoolImages');
     await fs.mkdir(uploadDir, { recursive: true });
 
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    const fileExtension = path.extname(imageFile.name);
-    const uniqueFilename = `${uniqueSuffix}${fileExtension}`;
-    const filePath = path.join(uploadDir, uniqueFilename);
-    
-    const fileBuffer = Buffer.from(await imageFile.arrayBuffer());
-    await fs.writeFile(filePath, fileBuffer);
-    
-    imagePath = `/schoolImages/${uniqueFilename}`;
+    for (const imageFile of images) {
+      const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+      const fileExtension = path.extname(imageFile.name);
+      const uniqueFilename = `${uniqueSuffix}${fileExtension}`;
+      const filePath = path.join(uploadDir, uniqueFilename);
+      
+      const fileBuffer = Buffer.from(await imageFile.arrayBuffer());
+      await fs.writeFile(filePath, fileBuffer);
+      
+      imagePaths.push(`/schoolImages/${uniqueFilename}`);
+    }
 
     const schoolsCollection = await getSchoolsCollection();
     await schoolsCollection.insertOne({
       ...schoolData,
-      image: imagePath,
+      images: imagePaths,
       created_at: new Date(),
     });
 
