@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useFormState } from 'react-dom';
+import { useEffect, useActionState } from 'react';
 import { useRouter } from 'next/navigation';
 import { addSchool } from '@/app/actions';
 import type { SchoolFormState } from '@/lib/schemas';
@@ -12,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 const initialState: SchoolFormState = { success: false, message: '' };
 
 export default function AddSchoolPage() {
-  const [state, formAction] = useFormState(addSchool, initialState);
+  const [state, formAction] = useActionState(addSchool, initialState);
   const router = useRouter();
   const { toast } = useToast();
 
