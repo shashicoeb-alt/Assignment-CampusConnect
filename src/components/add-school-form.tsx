@@ -1,17 +1,15 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useFormStatus } from 'react-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { schoolSchema, type SchoolFormState } from '@/lib/schemas';
-import { addSchool } from '@/app/actions';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -23,11 +21,13 @@ function SubmitButton() {
   );
 }
 
-export function AddSchoolForm() {
-  const initialState: SchoolFormState = { message: '', errors: {} };
-  const [state, formAction] = useActionState(addSchool, initialState);
+interface AddSchoolFormProps {
+  formAction: (payload: FormData) => void;
+  state: SchoolFormState;
+}
+
+export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
-  const { toast } = useToast();
 
   const {
     register,
@@ -35,16 +35,6 @@ export function AddSchoolForm() {
   } = useForm({
     resolver: zodResolver(schoolSchema),
   });
-  
-  useEffect(() => {
-    if (state.message && state.errors) {
-       toast({
-        variant: "destructive",
-        title: "Uh oh! Something went wrong.",
-        description: state.message,
-      });
-    }
-  }, [state, toast]);
 
   const allErrors = { ...errors, ...state.errors };
 
@@ -94,7 +84,7 @@ export function AddSchoolForm() {
         {allErrors.image && <p className="text-sm text-destructive">{allErrors.image[0]}</p>}
       </div>
       
-      {state.message && !state.errors && (
+      {state.message && !state.errors && !state.success &&(
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Heads up!</AlertTitle>

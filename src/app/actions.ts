@@ -4,7 +4,6 @@ import { z } from 'zod';
 import fs from 'fs/promises';
 import path from 'path';
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 import pool from '@/lib/db';
 import type { School } from '@/lib/types';
 import { schoolSchema, type SchoolFormState } from '@/lib/schemas';
@@ -26,6 +25,7 @@ export async function addSchool(
 
   if (!validatedFields.success) {
     return {
+      success: false,
       message: 'Form validation failed. Please check the fields.',
       errors: validatedFields.error.flatten().fieldErrors,
     };
@@ -69,12 +69,16 @@ export async function addSchool(
   } catch (error) {
     console.error('Database or File System Error:', error);
     return {
+      success: false,
       message: 'An unexpected error occurred. Could not save the school.',
     };
   }
 
   revalidatePath('/schools');
-  redirect('/schools');
+  return {
+    success: true,
+    message: 'School added successfully!',
+  };
 }
 
 export async function getSchools(): Promise<School[]> {

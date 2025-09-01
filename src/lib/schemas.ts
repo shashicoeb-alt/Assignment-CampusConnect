@@ -21,6 +21,7 @@ export const schoolSchema = z.object({
 });
 
 export type SchoolFormState = {
+  success: boolean;
   message: string;
   errors?: {
     name?: string[];
