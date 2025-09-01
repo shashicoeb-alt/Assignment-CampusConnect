@@ -4,10 +4,16 @@ import { z } from 'zod';
 import fs from 'fs/promises';
 import path from 'path';
 import { revalidatePath } from 'next/cache';
-import pool from '@/lib/db';
+import clientPromise from '@/lib/db';
 import type { School } from '@/lib/types';
 import { schoolSchema, type SchoolFormState } from '@/lib/schemas';
-import type { RowDataPacket } from 'mysql2';
+import { Collection, ObjectId } from 'mongodb';
+
+async function getSchoolsCollection(): Promise<Collection<Omit<School, 'id'>>> {
+  const client = await clientPromise;
+  const db = client.db('SchoolData'); 
+  return db.collection<Omit<School, 'id'>>('schools');
+}
 
 export async function addSchool(
   prevState: SchoolFormState,
@@ -35,7 +41,6 @@ export async function addSchool(
   let imagePath: string | null = null;
 
   try {
-    // Handle image upload
     const imageFile = image as File;
     const uploadDir = path.join(process.cwd(), 'public', 'schoolImages');
     await fs.mkdir(uploadDir, { recursive: true });
@@ -50,22 +55,13 @@ export async function addSchool(
     
     imagePath = `/schoolImages/${uniqueFilename}`;
 
-    // Insert into database
-    const connection = await pool.getConnection();
-    const sql = `
-      INSERT INTO schools (name, address, city, state, contact, email_id, image)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `;
-    await connection.execute(sql, [
-      schoolData.name,
-      schoolData.address,
-      schoolData.city,
-      schoolData.state,
-      schoolData.contact,
-      schoolData.email_id,
-      imagePath,
-    ]);
-    connection.release();
+    const schoolsCollection = await getSchoolsCollection();
+    await schoolsCollection.insertOne({
+      ...schoolData,
+      image: imagePath,
+      created_at: new Date(),
+    });
+
   } catch (error) {
     console.error('Database or File System Error:', error);
     return {
@@ -83,23 +79,33 @@ export async function addSchool(
 
 export async function getSchools(): Promise<School[]> {
   try {
-    const connection = await pool.getConnection();
-    const [rows] = await connection.execute<RowDataPacket[]>('SELECT * FROM schools ORDER BY created_at DESC');
-    connection.release();
-    return rows as School[];
+    const schoolsCollection = await getSchoolsCollection();
+    const schoolsCursor = schoolsCollection.find({}).sort({ created_at: -1 });
+    const schoolsData = await schoolsCursor.toArray();
+    
+    return schoolsData.map(school => ({
+      ...school,
+      id: school._id.toString(),
+    }));
   } catch (error) {
     console.error('Failed to fetch schools:', error);
     return [];
   }
 }
 
-export async function getSchoolById(id: number): Promise<School | null> {
+export async function getSchoolById(id: string): Promise<School | null> {
+  if (!ObjectId.isValid(id)) {
+    return null;
+  }
   try {
-    const connection = await pool.getConnection();
-    const [rows] = await connection.execute<RowDataPacket[]>('SELECT * FROM schools WHERE id = ?', [id]);
-    connection.release();
-    if (rows.length > 0) {
-      return rows[0] as School;
+    const schoolsCollection = await getSchoolsCollection();
+    const school = await schoolsCollection.findOne({ _id: new ObjectId(id) });
+    
+    if (school) {
+      return {
+        ...school,
+        id: school._id.toString(),
+      };
     }
     return null;
   } catch (error) {

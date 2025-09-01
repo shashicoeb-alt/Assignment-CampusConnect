@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Mail, Phone, MapPin, Building, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { ObjectId } from 'mongodb';
 
 interface SchoolDetailPageProps {
   params: {
@@ -14,12 +15,11 @@ interface SchoolDetailPageProps {
 }
 
 export default async function SchoolDetailPage({ params }: SchoolDetailPageProps) {
-  const id = Number(params.id);
-  if (isNaN(id)) {
+  if (!ObjectId.isValid(params.id)) {
     notFound();
   }
 
-  const school = await getSchoolById(id);
+  const school = await getSchoolById(params.id);
 
   if (!school) {
     notFound();
