@@ -65,6 +65,12 @@ apiRoute.post(async (req, res) => {
   const validated = schoolSchema.safeParse(dataToValidate);
 
   if (!validated.success) {
+    // Manually delete uploaded files if validation fails
+    if (files && files.length > 0) {
+      for (const file of files) {
+        await fs.unlink(file.path).catch(console.error);
+      }
+    }
     return res.status(400).json({
       success: false,
       message: 'Form validation failed. Please check the fields.',
@@ -78,7 +84,7 @@ apiRoute.post(async (req, res) => {
 
   const client = await clientPromise;
   const db = client.db('SchoolData');
-  const schoolsCollection = db.collection<Omit<School, 'id' | '_id'>>('schools');
+  const schoolsCollection = db.collection<Omit<School, 'id' | '_id' | 'created_at'>>('schools');
 
   await schoolsCollection.insertOne({
     ...schoolData,
