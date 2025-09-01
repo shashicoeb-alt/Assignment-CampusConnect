@@ -66,8 +66,8 @@ export default async function SchoolDetailPage({ params }: SchoolDetailPageProps
                     </CarouselItem>
                   ))}
                 </CarouselContent>
-                <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2" />
-                <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2" />
+                <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-10" />
+                <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-10" />
               </Carousel>
             ) : (
               <div className="aspect-w-16 aspect-h-9 relative h-96 bg-muted flex items-center justify-center">
