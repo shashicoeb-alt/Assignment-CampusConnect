@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -36,7 +37,7 @@ export default function AddSchoolPage() {
         className: 'bg-green-100 border-green-300 text-green-800',
       });
       router.push('/schools');
-    } else if (state.message) {
+    } else if (state.message && !state.errors) { // Only show generic error toast if no specific field errors
       toast({
         variant: 'destructive',
         title: 'Uh oh! Something went wrong.',
