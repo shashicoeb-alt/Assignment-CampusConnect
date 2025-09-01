@@ -1,11 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
-import { useForm } from 'react-hook-form';
 import { useFormStatus } from 'react-dom';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { schoolSchema, type SchoolFormState } from '@/lib/schemas';
+import type { SchoolFormState } from '@/lib/schemas';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -31,29 +29,23 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [files, setFiles] = useState<File[]>([]);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    setValue,
-    trigger,
-  } = useForm({
-    resolver: zodResolver(schoolSchema),
-    mode: 'onChange',
-  });
+  useEffect(() => {
+    if (state.success) {
+      formRef.current?.reset();
+      setImagePreviews([]);
+      setFiles([]);
+    }
+  }, [state.success]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files) {
-      const newFiles = Array.from(files);
-      const currentPreviews = [...imagePreviews];
-      const currentFiles = Array.from(fileInputRef.current?.files || []);
-      
-      const allFiles = [...currentFiles, ...newFiles];
-
-      setValue('images', allFiles);
-      trigger('images');
+    const selectedFiles = e.target.files;
+    if (selectedFiles) {
+      const newFiles = Array.from(selectedFiles);
+      const allFiles = [...files, ...newFiles];
+      setFiles(allFiles);
 
       const newPreviews = newFiles.map(file => URL.createObjectURL(file));
       setImagePreviews(prev => [...prev, ...newPreviews]);
@@ -62,60 +54,59 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
   
   const removeImage = (index: number) => {
     const updatedPreviews = [...imagePreviews];
-    updatedPreviews.splice(index, 1);
-    setImagePreviews(updatedPreviews);
-
-    const currentFiles = Array.from(fileInputRef.current?.files || []);
-    currentFiles.splice(index, 1);
+    const updatedFiles = [...files];
     
-    const dataTransfer = new DataTransfer();
-    currentFiles.forEach(file => dataTransfer.items.add(file));
-    if (fileInputRef.current) {
-        fileInputRef.current.files = dataTransfer.files;
-        setValue('images', Array.from(dataTransfer.files));
-        trigger('images');
-    }
+    updatedPreviews.splice(index, 1);
+    updatedFiles.splice(index, 1);
+    
+    setImagePreviews(updatedPreviews);
+    setFiles(updatedFiles);
+  };
+  
+  const handleFormAction = (formData: FormData) => {
+    files.forEach(file => {
+      formData.append('images', file);
+    });
+    formAction(formData);
   };
 
-  const allErrors = { ...errors, ...state.errors };
-
   return (
-    <form ref={formRef} action={formAction} className="space-y-8">
+    <form ref={formRef} action={handleFormAction} className="space-y-8">
       <div className="space-y-2">
         <Label htmlFor="name" className="text-md">School Name</Label>
-        <Input id="name" {...register('name')} placeholder="e.g., Springfield Elementary" className="py-6 text-md" />
-        {allErrors.name && <p className="text-sm text-destructive font-medium pt-1">{allErrors.name[0]}</p>}
+        <Input id="name" name="name" placeholder="e.g., Springfield Elementary" className="py-6 text-md" />
+        {state.errors?.name && <p className="text-sm text-destructive font-medium pt-1">{state.errors.name[0]}</p>}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="address" className="text-md">Address</Label>
-        <Input id="address" {...register('address')} placeholder="e.g., 123 Main Street" className="py-6 text-md" />
-        {allErrors.address && <p className="text-sm text-destructive font-medium pt-1">{allErrors.address[0]}</p>}
+        <Input id="address" name="address" placeholder="e.g., 123 Main Street" className="py-6 text-md" />
+        {state.errors?.address && <p className="text-sm text-destructive font-medium pt-1">{state.errors.address[0]}</p>}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="space-y-2">
           <Label htmlFor="city" className="text-md">City</Label>
-          <Input id="city" {...register('city')} placeholder="e.g., Springfield" className="py-6 text-md" />
-          {allErrors.city && <p className="text-sm text-destructive font-medium pt-1">{allErrors.city[0]}</p>}
+          <Input id="city" name="city" placeholder="e.g., Springfield" className="py-6 text-md" />
+          {state.errors?.city && <p className="text-sm text-destructive font-medium pt-1">{state.errors.city[0]}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="state" className="text-md">State</Label>
-          <Input id="state" {...register('state')} placeholder="e.g., Illinois" className="py-6 text-md" />
-          {allErrors.state && <p className="text-sm text-destructive font-medium pt-1">{allErrors.state[0]}</p>}
+          <Input id="state" name="state" placeholder="e.g., Illinois" className="py-6 text-md" />
+          {state.errors?.state && <p className="text-sm text-destructive font-medium pt-1">{state.errors.state[0]}</p>}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="space-y-2">
           <Label htmlFor="contact" className="text-md">Contact Number</Label>
-          <Input id="contact" {...register('contact')} placeholder="e.g., 555-123-4567" className="py-6 text-md" />
-          {allErrors.contact && <p className="text-sm text-destructive font-medium pt-1">{allErrors.contact[0]}</p>}
+          <Input id="contact" name="contact" placeholder="e.g., 5551234567" className="py-6 text-md" />
+          {state.errors?.contact && <p className="text-sm text-destructive font-medium pt-1">{state.errors.contact[0]}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="email_id" className="text-md">Email Address</Label>
-          <Input id="email_id" type="email" {...register('email_id')} placeholder="e.g., principal@springfield.edu" className="py-6 text-md" />
-          {allErrors.email_id && <p className="text-sm text-destructive font-medium pt-1">{allErrors.email_id[0]}</p>}
+          <Input id="email_id" type="email" name="email_id" placeholder="e.g., principal@springfield.edu" className="py-6 text-md" />
+          {state.errors?.email_id && <p className="text-sm text-destructive font-medium pt-1">{state.errors.email_id[0]}</p>}
         </div>
       </div>
       
@@ -127,7 +118,6 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
           accept="image/*"
           multiple
           className="hidden"
-          {...register('images')}
           ref={fileInputRef}
           onChange={handleImageChange}
         />
@@ -160,7 +150,7 @@ export function AddSchoolForm({ formAction, state }: AddSchoolFormProps) {
             ))}
           </div>
         )}
-        {allErrors.images && <p className="text-sm text-destructive font-medium pt-1">{allErrors.images[0]}</p>}
+        {state.errors?.images && <p className="text-sm text-destructive font-medium pt-1">{state.errors.images[0]}</p>}
       </div>
       
       {state.message && !state.errors && !state.success &&(

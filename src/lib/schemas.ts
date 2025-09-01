@@ -10,7 +10,10 @@ export const schoolSchema = z.object({
   address: z.string().min(5, 'Address must be at least 5 characters long.'),
   city: z.string().min(2, 'City must be at least 2 characters long.'),
   state: z.string().min(2, 'State must be at least 2 characters long.'),
-  contact: z.string().min(10, 'Contact number must be at least 10 digits.'),
+  contact: z
+    .string()
+    .min(10, 'Contact number must be at least 10 digits.')
+    .regex(/^\d+$/, 'Contact must be a number.'),
   email_id: z.string().email('Invalid email address.'),
   images: z
     .any()
