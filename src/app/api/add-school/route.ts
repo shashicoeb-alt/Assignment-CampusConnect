@@ -1,10 +1,10 @@
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import clientPromise from '@/lib/db';
-import { schoolSchema, type SchoolFormState } from '@/lib/schemas';
-import { Collection } from 'mongodb';
-import { NextConnect } from 'next-connect';
+import { schoolSchema } from '@/lib/schemas';
+import { createRouter } from 'next-connect';
 import multer from 'multer';
 import fs from 'fs/promises';
 import path from 'path';
@@ -31,7 +31,7 @@ const upload = multer({
   }),
 });
 
-const handler = new NextConnect<NextApiRequestWithFiles, NextResponse>({
+const router = createRouter<NextApiRequestWithFiles, NextResponse>({
   onError(error, req, res) {
     console.error('API Error:', error);
     return NextResponse.json({ success: false, message: `Something went wrong: ${error.message}` }, { status: 500 });
@@ -41,17 +41,20 @@ const handler = new NextConnect<NextApiRequestWithFiles, NextResponse>({
   },
 });
 
-handler.use(upload.array('images', 4) as any);
+router.use(upload.array('images', 4) as any);
 
-handler.post(async (req, res) => {
+router.post(async (req, res) => {
   const formData = await req.formData();
   const body: any = Object.fromEntries(formData);
   const files = req.files;
 
-  const validatedFields = schoolSchema.safeParse({
+  // Manually construct the object for validation
+  const dataToValidate = {
     ...body,
     images: files,
-  });
+  };
+
+  const validatedFields = schoolSchema.safeParse(dataToValidate);
 
   if (!validatedFields.success) {
     return NextResponse.json({
@@ -84,8 +87,8 @@ handler.post(async (req, res) => {
   }, { status: 201 });
 });
 
-export async function POST(request: NextApiRequestWithFiles, response: NextResponse) {
-  return handler.run(request, response);
+export async function POST(request: NextApiRequestWithFiles, context: any) {
+  return router.run(request, context);
 }
 
 export const config = {
