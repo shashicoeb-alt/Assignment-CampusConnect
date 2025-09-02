@@ -8,6 +8,9 @@ import Footer from '@/components/layout/footer';
 export const metadata: Metadata = {
   title: 'CampusConnect',
   description: 'A modern school data entry and display system.',
+  icons: {
+    icon: 'https://www.gstatic.com/devrel-devsite/prod/v8752c1a172c00d418fa7b8f99e32888b5c87a262445c551523ea51a02166fda2/firebase/images/favicon.png',
+  },
 };
 
 export default function RootLayout({
