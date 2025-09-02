@@ -17,48 +17,45 @@ interface AddSchoolFormProps {
 
 export function AddSchoolForm({ formAction, serverState }: AddSchoolFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [isPending, setIsPending] = useState(false);
+
+  useEffect(() => {
+    // Clean up object URLs
+    return () => {
+      imagePreviews.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, [imagePreviews]);
   
   useEffect(() => {
     if (serverState.success) {
       formRef.current?.reset();
+      setFiles([]);
       setImagePreviews([]);
     }
   }, [serverState.success]);
   
-  const updateFileInput = (files: File[]) => {
-    const input = formRef.current?.elements.namedItem('images') as HTMLInputElement;
-    if (!input) return;
-    const dataTransfer = new DataTransfer();
-    files.forEach(file => dataTransfer.items.add(file));
-    input.files = dataTransfer.files;
-  }
-
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newFiles = e.target.files;
-    if (newFiles) {
-      const input = formRef.current?.elements.namedItem('images') as HTMLInputElement;
-      const existingFiles = input.files ? Array.from(input.files) : [];
-      const combinedFiles = [...existingFiles, ...Array.from(newFiles)];
-      
-      updateFileInput(combinedFiles);
-      
-      const combinedPreviews = combinedFiles.map(file => URL.createObjectURL(file));
-      setImagePreviews(combinedPreviews);
+    const newFiles = e.target.files ? Array.from(e.target.files) : [];
+    if (newFiles.length) {
+      const updatedFiles = [...files, ...newFiles];
+      setFiles(updatedFiles);
+      const newPreviews = newFiles.map(file => URL.createObjectURL(file));
+      setImagePreviews(prev => [...prev, ...newPreviews]);
     }
   };
 
   const removeImage = (indexToRemove: number, e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    const input = formRef.current?.elements.namedItem('images') as HTMLInputElement;
-    if (!input.files) return;
-
-    const remainingFiles = Array.from(input.files).filter((_, index) => index !== indexToRemove);
-    updateFileInput(remainingFiles);
-
-    const remainingPreviews = remainingFiles.map(file => URL.createObjectURL(file));
-    setImagePreviews(remainingPreviews);
+    setFiles(files => files.filter((_, index) => index !== indexToRemove));
+    setImagePreviews(previews => {
+      const newPreviews = previews.filter((_, index) => index !== indexToRemove);
+      const urlToRemove = previews[indexToRemove];
+      URL.revokeObjectURL(urlToRemove);
+      return newPreviews;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -66,7 +63,13 @@ export function AddSchoolForm({ formAction, serverState }: AddSchoolFormProps) {
     if (!formRef.current) return;
 
     setIsPending(true);
+    
+    // Manually construct FormData from the form and files state
     const formData = new FormData(formRef.current);
+    files.forEach(file => {
+      formData.append('images', file);
+    });
+
     await formAction(formData);
     setIsPending(false);
   };
@@ -120,6 +123,7 @@ export function AddSchoolForm({ formAction, serverState }: AddSchoolFormProps) {
           accept="image/*"
           multiple
           className="sr-only" // Hide the default input
+          ref={fileInputRef}
           onChange={handleImageChange}
         />
         <Label 
