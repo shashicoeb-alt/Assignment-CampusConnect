@@ -43,7 +43,7 @@ export default function Home() {
 
         <section className="w-full py-12 md:py-24 bg-background">
           <div className="container px-4 md:px-6">
-            <div className="grid items-center gap-10 lg:grid-cols-[1fr_550px] lg:gap-20">
+            <div className="grid items-center gap-10 lg:grid-cols-[1fr_650px] lg:gap-20">
               <div className="flex flex-col justify-center space-y-4">
                 <div className="space-y-2">
                   <div className="inline-block rounded-lg bg-secondary px-3 py-1 text-sm font-semibold text-primary">
@@ -84,9 +84,9 @@ export default function Home() {
                 </ul>
               </div>
               <Image
-                src="https://picsum.photos/1920/1080"
-                width="550"
-                height="310"
+                src="https://picsum.photos/1920/1280"
+                width="650"
+                height="433"
                 alt="Feature Image"
                 data-ai-hint="modern library"
                 className="mx-auto aspect-video overflow-hidden rounded-xl object-cover object-center sm:w-full lg:order-last shadow-2xl"
