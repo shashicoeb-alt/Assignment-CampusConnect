@@ -1,7 +1,6 @@
 import type { ObjectId } from 'mongodb';
 
 export interface School {
-  _id: ObjectId;
   id: string;
   name: string;
   address: string;
@@ -11,4 +10,5 @@ export interface School {
   images: string[];
   email_id: string;
   created_at: string;
+  _id?: ObjectId; // Make original _id optional as we replace it
 }

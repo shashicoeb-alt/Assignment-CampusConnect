@@ -16,11 +16,15 @@ export async function getSchools(): Promise<School[]> {
     const schoolsCursor = schoolsCollection.find({}).sort({ created_at: -1 });
     const schoolsData = await schoolsCursor.toArray();
 
-    return schoolsData.map((school) => ({
-      ...school,
-      id: school._id.toString(),
-      created_at: school.created_at.toISOString(),
-    }));
+    // Manually serialize the data to plain objects
+    return schoolsData.map((school) => {
+      const { _id, created_at, ...rest } = school;
+      return {
+        ...rest,
+        id: _id.toString(),
+        created_at: created_at.toISOString(),
+      };
+    });
   } catch (error) {
     console.error('Failed to fetch schools:', error);
     return [];
@@ -36,10 +40,11 @@ export async function getSchoolById(id: string): Promise<School | null> {
     const school = await schoolsCollection.findOne({ _id: new ObjectId(id) });
 
     if (school) {
+      const { _id, created_at, ...rest } = school;
       return {
-        ...school,
-        id: school._id.toString(),
-        created_at: school.created_at.toISOString(),
+        ...rest,
+        id: _id.toString(),
+        created_at: created_at.toISOString(),
       };
     }
     return null;
