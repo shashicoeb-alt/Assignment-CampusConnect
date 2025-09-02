@@ -84,12 +84,12 @@ export default function Home() {
                 </ul>
               </div>
               <Image
-                src="https://picsum.photos/550/400"
+                src="https://picsum.photos/1920/1080"
                 width="550"
-                height="400"
+                height="310"
                 alt="Feature Image"
-                data-ai-hint="library books"
-                className="mx-auto aspect-[4/3] overflow-hidden rounded-xl object-cover object-center sm:w-full lg:order-last shadow-2xl"
+                data-ai-hint="modern library"
+                className="mx-auto aspect-video overflow-hidden rounded-xl object-cover object-center sm:w-full lg:order-last shadow-2xl"
               />
             </div>
           </div>
