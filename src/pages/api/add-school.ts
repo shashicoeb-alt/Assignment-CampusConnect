@@ -4,8 +4,9 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs/promises';
 import clientPromise from '@/lib/db';
-import { schoolSchema, type SchoolFormState } from '@/lib/schemas';
+import type { SchoolFormState } from '@/lib/schemas';
 import type { School } from '@/lib/types';
+import { z } from 'zod';
 
 interface NextApiRequestWithFiles extends NextApiRequest {
   files: Express.Multer.File[];
@@ -49,31 +50,40 @@ const router = createRouter<NextApiRequestWithFiles, NextApiResponse<SchoolFormS
 
 router.use(upload.array('images', 4));
 
+const textFieldsSchema = z.object({
+  name: z.string().min(2, 'School name must be at least 2 characters long.'),
+  address: z.string().min(5, 'Address must be at least 5 characters long.'),
+  city: z.string().min(2, 'City must be at least 2 characters long.'),
+  state: z.string().min(2, 'State must be at least 2 characters long.'),
+  contact: z.string().min(10, 'Contact number must be at least 10 digits.').regex(/^\d+$/, 'Contact must be a number.'),
+  email_id: z.string().email('Invalid email address.'),
+});
+
 router.post(async (req, res) => {
   try {
     const { body, files } = req;
-    
-    // Manually construct the data for Zod validation
-    const dataToValidate = {
-      ...body,
-      images: files, // Pass the file objects for validation
-    };
 
-    const validated = schoolSchema.safeParse(dataToValidate);
-
-    if (!validated.success) {
-      // Clean up uploaded files if validation fails
-      for (const file of files) {
-        await fs.unlink(file.path).catch(console.error);
-      }
+    // Validate text fields
+    const validatedTextFields = textFieldsSchema.safeParse(body);
+    if (!validatedTextFields.success) {
       return res.status(400).json({
         success: false,
-        message: 'Form validation failed. Please check the fields.',
-        errors: validated.error.flatten().fieldErrors,
+        message: 'Form validation failed. Please check the text fields.',
+        errors: validatedTextFields.error.flatten().fieldErrors,
+      });
+    }
+
+    // Validate files separately (basic check)
+    if (!files || files.length < 2 || files.length > 4) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please upload between 2 and 4 images.',
+        errors: {
+          images: 'Please upload between 2 and 4 images.',
+        },
       });
     }
     
-    const { images, ...schoolData } = validated.data;
     const imagePaths = files.map(file => `/schoolImages/${file.filename}`);
 
     const client = await clientPromise;
@@ -81,7 +91,7 @@ router.post(async (req, res) => {
     const schoolsCollection = db.collection<Omit<School, 'id' | '_id' | 'created_at'>>('schools');
     
     await schoolsCollection.insertOne({
-      ...schoolData,
+      ...validatedTextFields.data,
       images: imagePaths,
       created_at: new Date(),
     });
