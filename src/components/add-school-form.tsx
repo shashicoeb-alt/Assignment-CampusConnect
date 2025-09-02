@@ -8,26 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2, UploadCloud, X } from 'lucide-react';
-import { useFormStatus } from 'react-dom';
 
 interface AddSchoolFormProps {
-  formAction: (payload: FormData) => void;
+  formAction: (payload: FormData) => Promise<void>;
   serverState: SchoolFormState;
-}
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-     <Button type="submit" disabled={pending} className="w-full font-bold text-lg py-6 tracking-wider shadow-lg hover:shadow-xl transition-shadow">
-      {pending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
-      {pending ? 'Submitting...' : 'Add School'}
-    </Button>
-  );
 }
 
 export function AddSchoolForm({ formAction, serverState }: AddSchoolFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [isPending, setIsPending] = useState(false);
   
   useEffect(() => {
     if (serverState.success) {
@@ -40,7 +30,7 @@ export function AddSchoolForm({ formAction, serverState }: AddSchoolFormProps) {
     const files = e.target.files;
     if (files) {
       const newPreviews = Array.from(files).map(file => URL.createObjectURL(file));
-      setImagePreviews(newPreviews); // Replace instead of append
+      setImagePreviews(newPreviews);
     } else {
       setImagePreviews([]);
     }
@@ -55,13 +45,24 @@ export function AddSchoolForm({ formAction, serverState }: AddSchoolFormProps) {
     const dataTransfer = new DataTransfer();
     newFiles.forEach(file => dataTransfer.items.add(file));
     input.files = dataTransfer.files;
+    
+    // Manually trigger change event for preview update
+    const newImagePreviews = Array.from(dataTransfer.files).map(file => URL.createObjectURL(file));
+    setImagePreviews(newImagePreviews);
+  };
 
-    // Trigger change event to update previews
-    handleImageChange({ target: input } as React.ChangeEvent<HTMLInputElement>);
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!formRef.current) return;
+
+    setIsPending(true);
+    const formData = new FormData(formRef.current);
+    await formAction(formData);
+    setIsPending(false);
   };
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-8">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-8">
       <div className="space-y-2">
         <Label htmlFor="name" className="text-md">School Name</Label>
         <Input id="name" name="name" placeholder="e.g., Springfield Elementary" className="py-6 text-md" />
@@ -152,7 +153,10 @@ export function AddSchoolForm({ formAction, serverState }: AddSchoolFormProps) {
       )}
       
       <div className="pt-4">
-         <SubmitButton />
+         <Button type="submit" disabled={isPending} className="w-full font-bold text-lg py-6 tracking-wider shadow-lg hover:shadow-xl transition-shadow">
+            {isPending ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
+            {isPending ? 'Submitting...' : 'Add School'}
+          </Button>
       </div>
     </form>
   );
