@@ -13,9 +13,9 @@ import {
 import SchoolList from '@/components/school-list';
 
 const heroImages = [
-  { src: "https://picsum.photos/1200/500?random=1", alt: "Modern school campus", hint: "school campus" },
-  { src: "https://picsum.photos/1200/500?random=2", alt: "Students in a library", hint: "library students" },
-  { src: "https://picsum.photos/1200/500?random=3", alt: "Graduation ceremony", hint: "graduation ceremony" },
+  { src: "https://imgs.search.brave.com/66-iZ0vUMb3N88RradCfLkDGEfcBzcJx8w5pib1voNI/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93YWxs/cGFwZXJjYXZlLmNv/bS93cC93cDI0Njg2/NjAuanBn", alt: "Modern school campus", hint: "school campus" },
+  { src: "https://imgs.search.brave.com/7tZaZjdXkNB1wNJKqaUea33J5mnarIPUh0LN3cpygU0/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93YWxs/cGFwZXJhY2Nlc3Mu/Y29tL2Z1bGwvNjg5/MzU2LmpwZw", alt: "Students in a library", hint: "library students" },
+  { src: "https://imgs.search.brave.com/WZ3DrpbNO-ToXW5rGIPGkcNdF7r1ll15bV2kbZ2um_w/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9tZWRp/YS5pc3RvY2twaG90/by5jb20vaWQvMTQz/MTY1NzAxMi9waG90/by90cmluaXR5LWNv/bGxlZ2UtdW5pdmVy/c2l0eS1vZi1jYW1i/cmlkZ2Uta2luZ3Mt/Z2F0ZS1jaGFwZWwt/Zm91bnRhaW4tYW5k/LWdyZWF0LWdhdGUt/aW4tY2FtYnJpZGdl/LmpwZz9zPTYxMng2/MTImdz0wJms9MjAm/Yz1iaE1lcHIwWFJ5/ZVBfdHV0QkpuXzFh/amJ6N1BGV0xfVUhp/ajBPdzJmOVR3PQ", alt: "Graduation ceremony", hint: "graduation ceremony" },
 ];
 
 export default async function SchoolsPage() {
