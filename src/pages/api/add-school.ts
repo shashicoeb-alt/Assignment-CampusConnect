@@ -7,14 +7,12 @@ import clientPromise from '@/lib/db';
 import { schoolSchema, type SchoolFormState } from '@/lib/schemas';
 import type { School } from '@/lib/types';
 
-// Extend NextApiRequest to include the 'files' property from multer
 interface NextApiRequestWithFiles extends NextApiRequest {
   files: Express.Multer.File[];
 }
 
 const uploadDir = path.join(process.cwd(), 'public', 'schoolImages');
 
-// Ensure the upload directory exists
 const ensureUploadDir = async () => {
   try {
     await fs.mkdir(uploadDir, { recursive: true });
